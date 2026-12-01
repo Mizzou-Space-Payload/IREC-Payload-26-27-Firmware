@@ -16,6 +16,10 @@
 
 #define RUN_STORAGE_TEST 1
 
+//Mutex Variables
+static StaticSemaphore_t system_status_mutex_buffer;
+static SemaphoreHandle_t system_status_mutex;
+
 /* Note: USE ESP_LOGI for informational prints
 		 USE ESP_LOGW for stuff that isn't exactly a fatal error but something that should be notified
 		 USE ESP_LOGE for things like fatal or dramatic errors*/
@@ -202,6 +206,16 @@ void healthTask(void *pvParameters){
 //Run Payload tasks function
 static void run_payload_tasks(void){
 	ESP_LOGI(mainTAG, "Payload firmware starting...");
+	
+	//Create system status mutex
+	system_status_mutex = xSemaphoreCreateMutexStatic(
+		&system_status_mutex_buffer
+	);
+	
+	if(system_status_mutex == NULL){
+		ESP_LOGE(TAG, "Failed to create system status mutex");
+	//Decide later on what to do if mutex fails, probably attempt creation multiple times
+	}
 	
 	//Queue
 	sensorData = xQueueCreate(32, sizeof(sensor_data_t));

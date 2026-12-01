@@ -64,6 +64,7 @@
 
 #include "drivers/adxl375_driver.h" // allows adxl375_init() and adxl375_read() calls
 
+#include "freertos/semphr.h"
 static const char *TAG = "ADXL375_TASK";
 
 /*
@@ -77,6 +78,7 @@ typedef struct {
 	QueueHandle_t flight_state_queue;
 	TaskHandle_t logger_task_handle;
 	system_status_t *system_status;
+	SemaphoreHandle_t system_status_mutex;
 } adxl375_task_config_t;
 
 // make adxl375_task_config_t static to avoid malloc usage
@@ -106,13 +108,13 @@ esp_err_t adxl375_task_start(
 	QueueHandle_t flight_state_queue,
 	TaskHandle_t logger_task_handle,
 	system_status_t *system_status,
-	TaskHandle_t *task_handle_out
-
+	TaskHandle_t *task_handle_out,
+	SemaphoreHandle_t system_status_mutex
 ) {
 
 	//Validate required arguments
 	if(logger_queue == NULL || flight_state_queue == NULL ||
-	  system_status == NULL || task_handle_out == NULL) {
+	  system_status == NULL || task_handle_out == NULL || system_status_mutex == NULL) {
 		return ESP_ERR_INVALID_ARG;
 	}
 
@@ -128,7 +130,10 @@ esp_err_t adxl375_task_start(
 	// if adxl375 fails to initalize then send an error out
 	if (!adxl375_init()) {
 		ESP_LOGE(TAG, "ADXL375 init failed");
-		system_status->adxl_ok = false; 
+		if(xSemaphoreTake(system_status_mutex, portMAX_DELAY) == pdTRUE){
+			system_status->adxl_ok = false;
+			xSemaphoreGive(system_status_mutex);
+		}
 		return ESP_FAIL; 
 	}
 
@@ -137,7 +142,7 @@ esp_err_t adxl375_task_start(
 	adxl375_config.flight_state_queue = flight_state_queue;
 	adxl375_config.logger_task_handle = logger_task_handle;
 	adxl375_config.system_status = system_status;
-
+	adxl375_config.system_status_mutex = system_status_mutex;
 	// create FreeRTOS task
 	BaseType_t result = xTaskCreate(
 		adxl375_task,		//Task function
@@ -173,6 +178,7 @@ static void adxl375_task(void *pvParameters){
 	QueueHandle_t flight_state_queue = config.flight_state_queue;
 	TaskHandle_t logger_task_handle = config.logger_task_handle;
 	system_status_t *system_status = config.system_status;
+	SemaphoreHandle_t system_status_mutex = config.system_status_mutex;
 
 	ESP_LOGI(TAG, "ADXL375 task started");
 
@@ -195,7 +201,10 @@ static void adxl375_task(void *pvParameters){
 			if (adxl375_read(&sample) && sample.valid) {
 
 				// set status adxl_okay to true
-				system_status->adxl_ok = true; 
+				if(xSemaphoreTake(system_status_mutex, portMAX_DELAY) == pdTRUE){
+					system_status->adxl_ok = true; 
+					xSemaphoreGive(system_status_mutex);
+				}
 
 				// STEP 2 Package the measurement into a sensor_event_t.
 				sensor_event_t event = {0}; 		 // lives on stack non dynamic (R3)
@@ -215,7 +224,10 @@ static void adxl375_task(void *pvParameters){
 					} 
 				} else {
 					// queue full so increase packet count... 
-					system_status->dropped_packet_count++; 
+					if(xSemaphoreTake(system_status_mutex, portMAX_DELAY) == pdTRUE){
+						system_status->dropped_packet_count++; 
+						xSemaphoreGive(system_status_mutex);
+					}
 				}
 
 				// STEP 5 Package the measurement into a flight_state_input_t.
@@ -227,13 +239,19 @@ static void adxl375_task(void *pvParameters){
 				if (xQueueSend(flight_state_queue, &adxl_flight_state_input, 0) != pdPASS) {
 
 					// flight_state_queue is full and sample is dropped
-					system_status->dropped_packet_count++;
+					if(xSemaphoreTake(system_status_mutex, portMAX_DELAY) == pdTRUE){
+						system_status->dropped_packet_count++;
+						xSemaphoreGive(system_status_mutex);
+					}
 				}
 			} else {
 
 				// failed read
-				system_status->adxl_ok = false;  
-				system_status->adxl_read_fail_count++; 
+				if(xSemaphoreTake(system_status_mutex, portMAX_DELAY) == pdTRUE){
+					system_status->adxl_ok = false;  
+					system_status->adxl_read_fail_count++; 
+					xSemaphoreGive(system_status_mutex);
+				}
 			}
 		}
 

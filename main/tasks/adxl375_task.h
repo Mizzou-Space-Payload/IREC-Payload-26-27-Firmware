@@ -33,7 +33,8 @@ esp_err_t adxl375_task_start(
     QueueHandle_t flight_state_queue,
     TaskHandle_t logger_task_handle,
     system_status_t *system_status,
-    TaskHandle_t *task_handle_out
+    TaskHandle_t *task_handle_out,
+    SemaphoreHandle_t system_status_mutex
 );
 
 #endif /* MAIN_TASKS_ADXL375_TASK_H_ */

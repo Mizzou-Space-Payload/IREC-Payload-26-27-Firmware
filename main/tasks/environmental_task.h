@@ -1,8 +1,8 @@
-
 /*
  * environmental_task.h
  *
- * Environmental sensor acquisition task.
+ * Environmental sensor acquisition task
+ * Edited: Dec 2, 2026
  *
  * Handles:
  * BMP390
@@ -19,24 +19,34 @@
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
+#include "freertos/semphr.h"
 #include "freertos/task.h"
 
 #include "common/payload_data.h"
 
 
 /*
- * Creates and starts the environmental acquisition task.
+ * Initializes the environmental sensors and starts the acquisition task
  *
- * sensor_queue: Shared queue used to publish sensor events.
- * logger_task_handle: Logger task handle used for notifications.
- * system_status: Pointer to shared system status.
+ * flight_state_queue: Reserved for future use (must be non-NULL)
+ * logger_queue: Shared queue used to publish sensor events
+ * logger_task_handle: Logger task handle used for notifications
+ * system_status: Pointer to shared system status
+ * task_handle_out: Receives the created task's handle
+ * system_status_mutex: Mutex protecting system_status
+ *
+ * Returns ESP_OK on success, ESP_ERR_INVALID_ARG on a NULL argument,
+ * ESP_ERR_INVALID_STATE if already started, ESP_FAIL if all sensors
+ * fail init or the task cannot be created.
  */
+
 esp_err_t environmental_task_start(
 	QueueHandle_t flight_state_queue,
-    QueueHandle_t logger_queue,
-    TaskHandle_t logger_task_handle,
-    system_status_t *system_status,
-    TaskHandle_t *task_handle_out
+	QueueHandle_t logger_queue,
+	TaskHandle_t logger_task_handle,
+	system_status_t *system_status,
+	TaskHandle_t *task_handle_out,
+	SemaphoreHandle_t system_status_mutex
 );
 
 #endif /* MAIN_TASKS_ENVIRONMENTAL_TASK_H_ */

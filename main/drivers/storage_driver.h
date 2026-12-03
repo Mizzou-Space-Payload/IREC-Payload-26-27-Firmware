@@ -10,6 +10,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include "payload_data.h"
+#include "spi_bus.h"
 
 bool storage_init(system_status_t * status); //Mount microSD and open log file
 bool storage_write(const char * line); //Write CSV rows

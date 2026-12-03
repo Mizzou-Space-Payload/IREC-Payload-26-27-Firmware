@@ -54,8 +54,7 @@ bool storage_init(system_status_t * status){ //Mount microSD and open log file
 	
 	slot_config.gpio_cs = SD_CS_PIN; //slot_config does not set SCLK/MOSI/MISO. Those are set when you initialize the SPI bus
 	
-	//err = spi_bus_get_host(&spi_host); //Retrieves and validates SPI host COMMENTED OUT TILL SPI MODULE IS BUILT
-	err = ESP_OK; //This line is written to bypass the line above being commented out
+	err = spi_bus_get_host(status, &spi_host); //Retrieves and validates SPI host 
 	if(err != ESP_OK){
 		ESP_LOGE(TAG, "Could not retrieve SPI host..., %s", esp_err_to_name(err));
 		return false;

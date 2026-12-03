@@ -46,6 +46,7 @@ static const char * i2cTAG = "I2C";
 static const char * logTAG = "Logger";
 static const char * healthTAG = "SYSTEM ALIVE";
 static const char * mainTAG = "Main";
+static const char * mutexTAG = "Mutex";
 
 //Task Functions
 void sensorTask(void *pvParameters){
@@ -213,7 +214,7 @@ static void run_payload_tasks(void){
 	);
 	
 	if(system_status_mutex == NULL){
-		ESP_LOGE(TAG, "Failed to create system status mutex");
+		ESP_LOGE(mutexTAG, "Failed to create system status mutex");
 	//Decide later on what to do if mutex fails, probably attempt creation multiple times
 	}
 	

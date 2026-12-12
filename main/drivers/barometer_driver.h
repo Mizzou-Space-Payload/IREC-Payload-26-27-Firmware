@@ -11,7 +11,6 @@
 #include <stdbool.h>
 #include "payload_data.h"
 
-static float pressure_to_altitude_m(float pressure_pa);
 bool barometer_init(void);
 bool barometer_read(barometer_data_t *out);
 
